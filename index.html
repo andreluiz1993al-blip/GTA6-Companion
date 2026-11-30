@@ -21,14 +21,23 @@
             -webkit-tap-highlight-color: transparent;
         }
 
-        body {
-            height: 100vh;
-            width: 100vw;
+        html, body {
+            height: 100%;
+            width: 100%;
             background-color: #0b1320;
             color: #e2e8f0;
             overflow: hidden;
-            display: flex;
-            flex-direction: column;
+        }
+
+        /* Contêiner do Mapa com altura 100% visível */
+        #map {
+            width: 100%;
+            height: 100vh;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+            background-color: #0b1320;
         }
 
         /* Top Bar Estilo MapGenie */
@@ -41,6 +50,7 @@
             display: flex;
             gap: 10px;
             align-items: center;
+            pointer-events: auto;
         }
 
         .menu-btn {
@@ -103,13 +113,6 @@
             font-size: 1.2rem;
             display: none;
             cursor: pointer;
-        }
-
-        /* Mapa */
-        #map {
-            width: 100%;
-            height: 100%;
-            background-color: #0b1320;
         }
 
         /* Gaveta Lateral (Drawer) */
