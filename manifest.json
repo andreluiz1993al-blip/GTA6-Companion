@@ -1,1 +1,23 @@
 
+{
+  "name": "GTA VI Companion Map",
+  "short_name": "GTA VI Map",
+  "description": "Mapa interativo de segredos, easter eggs e colecionáveis de GTA VI",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1320",
+  "theme_color": "#12161f",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/854/854878.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/854/854878.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
