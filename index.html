@@ -1,1 +1,445 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GTA VI Interactive Map - Leonida</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#12161f">
+    <meta name="apple-mobile-web-app-capable" content="yes">
 
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            height: 100vh;
+            width: 100vw;
+            background-color: #0b1320;
+            color: #e2e8f0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Top Bar Estilo MapGenie */
+        .top-header {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            z-index: 1000;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .menu-btn {
+            background: #161b26;
+            border: 1px solid #2d3748;
+            color: #ffffff;
+            height: 46px;
+            padding: 0 16px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.6);
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .logo-tag {
+            background: linear-gradient(135deg, #f43f5e, #a855f7);
+            padding: 3px 6px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+        }
+
+        .search-box {
+            flex: 1;
+            position: relative;
+            height: 46px;
+        }
+
+        .search-box input {
+            width: 100%;
+            height: 100%;
+            background: rgba(22, 27, 38, 0.96);
+            border: 1px solid #2d3748;
+            border-radius: 8px;
+            padding: 0 40px 0 14px;
+            color: #fff;
+            font-size: 0.95rem;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.6);
+            outline: none;
+        }
+
+        .search-box input::placeholder {
+            color: #64748b;
+        }
+
+        .clear-btn {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 1.2rem;
+            display: none;
+            cursor: pointer;
+        }
+
+        /* Mapa */
+        #map {
+            width: 100%;
+            height: 100%;
+            background-color: #0b1320;
+        }
+
+        /* Gaveta Lateral (Drawer) */
+        .drawer-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.65);
+            z-index: 1001;
+            display: none;
+            backdrop-filter: blur(2px);
+        }
+
+        .drawer-backdrop.active {
+            display: block;
+        }
+
+        .drawer {
+            position: fixed;
+            top: 0;
+            left: -330px;
+            width: 320px;
+            max-width: 88vw;
+            height: 100vh;
+            background: #12161f;
+            border-right: 1px solid #222b3b;
+            z-index: 1002;
+            display: flex;
+            flex-direction: column;
+            transition: left 0.25s ease;
+        }
+
+        .drawer.open {
+            left: 0;
+        }
+
+        .drawer-header {
+            padding: 16px;
+            background: #161b26;
+            border-bottom: 1px solid #222b3b;
+        }
+
+        .drawer-title-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+
+        .drawer-title-row h2 {
+            font-size: 1.1rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            color: #fff;
+        }
+
+        .close-drawer {
+            background: #222b3b;
+            border: none;
+            color: #cbd5e1;
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            font-size: 1.25rem;
+            cursor: pointer;
+        }
+
+        /* Card de Progresso */
+        .progress-box {
+            background: #0a0e17;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #222b3b;
+            margin-bottom: 12px;
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #94a3b8;
+            margin-bottom: 6px;
+        }
+
+        .progress-track {
+            height: 6px;
+            background: #1e293b;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #f43f5e, #a855f7);
+            transition: width 0.3s;
+        }
+
+        .hide-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #222b3b;
+            font-size: 0.82rem;
+            color: #cbd5e1;
+            font-weight: 500;
+        }
+
+        .hide-toggle input {
+            accent-color: #f43f5e;
+            width: 16px;
+            height: 16px;
+        }
+
+        /* Botões Bulk */
+        .bulk-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .btn-bulk {
+            background: #1e293b;
+            border: 1px solid #334155;
+            color: #f8fafc;
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+
+        .btn-bulk:active {
+            background: #334155;
+        }
+
+        /* Lista de Categorias Rolável */
+        .categories-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 14px 16px 30px;
+        }
+
+        .category-group {
+            margin-bottom: 20px;
+        }
+
+        .group-title {
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: #64748b;
+            letter-spacing: 0.8px;
+            margin-bottom: 8px;
+        }
+
+        .cat-item-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            padding: 9px 10px;
+            background: #161b26;
+            border: 1px solid transparent;
+            border-radius: 6px;
+            color: #f1f5f9;
+            font-size: 0.88rem;
+            cursor: pointer;
+            margin-bottom: 5px;
+            transition: all 0.15s;
+        }
+
+        .cat-item-btn.off {
+            opacity: 0.4;
+            background: #0d1117;
+        }
+
+        .cat-item-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .cat-color-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .cat-counter {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #94a3b8;
+            background: #0a0e17;
+            padding: 2px 7px;
+            border-radius: 10px;
+        }
+
+        /* Pinos do Mapa */
+        .map-pin {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            border: 2px solid #ffffff;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.8);
+            font-size: 13px;
+            color: #fff;
+        }
+
+        .map-pin.found {
+            opacity: 0.35;
+            filter: grayscale(70%);
+        }
+
+        /* Popups do Mapa */
+        .leaflet-popup-content-wrapper {
+            background: #161b26;
+            color: #f8fafc;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.8);
+        }
+        .leaflet-popup-tip {
+            background: #161b26;
+        }
+        .leaflet-popup-content {
+            margin: 12px 14px;
+            min-width: 200px;
+        }
+        .popup-category {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            margin-bottom: 3px;
+        }
+        .popup-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 4px;
+        }
+        .popup-desc {
+            font-size: 0.82rem;
+            color: #cbd5e1;
+            line-height: 1.4;
+            margin-bottom: 12px;
+        }
+        .popup-found-btn {
+            width: 100%;
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid #334155;
+            background: #222d3d;
+            color: #fff;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .popup-found-btn.done {
+            background: #059669;
+            border-color: #10b981;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Superior -->
+    <header class="top-header">
+        <button class="menu-btn" onclick="openDrawer()">
+            <span>☰</span>
+            <span class="logo-tag">GTA VI</span>
+            <span>Filtros</span>
+        </button>
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Buscar segredo, cofre, arma..." oninput="handleSearch(this.value)">
+            <button class="clear-btn" id="clearBtn" onclick="clearSearch()">×</button>
+        </div>
+    </header>
+
+    <!-- Mapa -->
+    <div id="map"></div>
+
+    <!-- Gaveta Lateral -->
+    <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeDrawer()"></div>
+    <aside class="drawer" id="drawer">
+        <div class="drawer-header">
+            <div class="drawer-title-row">
+                <h2>LEONIDA MAP</h2>
+                <button class="close-drawer" onclick="closeDrawer()">×</button>
+            </div>
+
+            <!-- Tracker -->
+            <div class="progress-box">
+                <div class="progress-info">
+                    <span>PROGRESSO GERAL</span>
+                    <span id="progressText">0 / 0 (0%)</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-bar" id="progressBar"></div>
+                </div>
+                <label class="hide-toggle">
+                    <span>Ocultar marcadores encontrados</span>
+                    <input type="checkbox" id="hideFoundCheck" onchange="toggleHideFound(this.checked)">
+                </label>
+            </div>
+
+            <!-- Botões Bulk -->
+            <div class="bulk-row">
+                <button class="btn-bulk" onclick="setAll(true)">Show All</button>
+                <button class="btn-bulk" onclick="setAll(false)">Hide All</button>
+            </div>
+        </div>
+
+        <div class="categories-list" id="categoriesList"></div>
+    </aside>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="script.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
+        }
+    </script>
+</body>
+</html>
